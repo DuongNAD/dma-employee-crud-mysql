@@ -1,0 +1,37 @@
+@host = http://localhost:5002
+
+GET {{host}}/api/employees
+
+###
+
+GET {{host}}/api/employees/1
+
+###
+
+POST {{host}}/api/employees
+Content-Type: application/json
+
+{
+  "fullName": "Pham Thi Dung",
+  "email": "dung.pham@company.com",
+  "department": "Finance",
+  "position": "Accountant",
+  "salary": 16000000
+}
+
+###
+
+PUT {{host}}/api/employees/1
+Content-Type: application/json
+
+{
+  "fullName": "Nguyen Van An",
+  "email": "an.nguyen@company.com",
+  "department": "Engineering",
+  "position": "Senior Backend Developer",
+  "salary": 22000000
+}
+
+###
+
+DELETE {{host}}/api/employees/1

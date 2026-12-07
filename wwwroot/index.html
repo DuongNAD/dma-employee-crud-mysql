@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <title>Employee CRUD</title>
+    <style>
+        body { font-family: Segoe UI, sans-serif; background: #f3f4f6; margin: 0; padding: 32px; }
+        .container { max-width: 920px; margin: 0 auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+        h1 { margin-top: 0; font-size: 22px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 4px; }
+        button { padding: 8px 14px; border: 0; border-radius: 4px; background: #2563eb; color: #fff; cursor: pointer; }
+        button.secondary { background: #6b7280; }
+        button.danger { background: #dc2626; }
+        .actions { display: flex; gap: 8px; margin-bottom: 16px; }
+        .error { color: #dc2626; min-height: 20px; margin: 4px 0 12px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: left; font-size: 14px; }
+        th { background: #f9fafb; }
+        td.row-actions { display: flex; gap: 6px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Quan ly nhan vien (CRUD)</h1>
+    <input type="hidden" id="empId">
+    <div class="grid">
+        <input id="fullName" placeholder="Ho ten">
+        <input id="email" placeholder="Email">
+        <input id="department" placeholder="Phong ban">
+        <input id="position" placeholder="Chuc vu">
+        <input id="salary" type="number" min="0" step="1000" placeholder="Luong">
+    </div>
+    <div class="actions">
+        <button id="submitBtn" onclick="saveEmployee()">Them moi</button>
+        <button class="secondary" onclick="resetForm()">Lam moi</button>
+    </div>
+    <div id="error" class="error"></div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Ho ten</th>
+                <th>Email</th>
+                <th>Phong ban</th>
+                <th>Chuc vu</th>
+                <th>Luong</th>
+                <th>Thao tac</th>
+            </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+    </table>
+</div>
+<script>
+    const apiUrl = '/api/employees';
+
+    async function loadEmployees() {
+        const res = await fetch(apiUrl);
+        const list = await res.json();
+        const tbody = document.getElementById('tbody');
+        tbody.innerHTML = '';
+
+        for (const emp of list) {
+            const tr = document.createElement('tr');
+            const values = [emp.id, emp.fullName, emp.email, emp.department, emp.position, Number(emp.salary).toLocaleString('vi-VN')];
+            for (const v of values) {
+                const td = document.createElement('td');
+                td.textContent = v;
+                tr.appendChild(td);
+            }
+
+            const actionTd = document.createElement('td');
+            actionTd.className = 'row-actions';
+
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Sua';
+            editBtn.onclick = () => fillForm(emp);
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Xoa';
+            delBtn.className = 'danger';
+            delBtn.onclick = () => deleteEmployee(emp.id);
+
+            actionTd.appendChild(editBtn);
+            actionTd.appendChild(delBtn);
+            tr.appendChild(actionTd);
+            tbody.appendChild(tr);
+        }
+    }
+
+    function fillForm(emp) {
+        document.getElementById('empId').value = emp.id;
+        document.getElementById('fullName').value = emp.fullName;
+        document.getElementById('email').value = emp.email;
+        document.getElementById('department').value = emp.department;
+        document.getElementById('position').value = emp.position;
+        document.getElementById('salary').value = emp.salary;
+        document.getElementById('submitBtn').textContent = 'Cap nhat';
+        document.getElementById('error').textContent = '';
+    }
+
+    function resetForm() {
+        document.getElementById('empId').value = '';
+        document.getElementById('fullName').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('department').value = '';
+        document.getElementById('position').value = '';
+        document.getElementById('salary').value = '';
+        document.getElementById('submitBtn').textContent = 'Them moi';
+        document.getElementById('error').textContent = '';
+    }
+
+    async function saveEmployee() {
+        const id = document.getElementById('empId').value;
+        const payload = {
+            fullName: document.getElementById('fullName').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            department: document.getElementById('department').value.trim(),
+            position: document.getElementById('position').value.trim(),
+            salary: Number(document.getElementById('salary').value || 0)
+        };
+
+        const url = id ? `${apiUrl}/${id}` : apiUrl;
+        const method = id ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+            document.getElementById('error').textContent = await res.text();
+            return;
+        }
+
+        resetForm();
+        await loadEmployees();
+    }
+
+    async function deleteEmployee(id) {
+        const res = await fetch(`${apiUrl}/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+            document.getElementById('error').textContent = await res.text();
+            return;
+        }
+        await loadEmployees();
+    }
+
+    loadEmployees();
+</script>
+</body>
+</html>
